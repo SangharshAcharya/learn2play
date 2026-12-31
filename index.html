@@ -347,7 +347,7 @@ const goTo=i=>{n=i;try{localStorage.setItem("riverKeeper",n)}catch(e){}show();sc
 function tabs(active){const level=active<SECS.length?0:active-SECS.length+1;
 const row=(names,on,go)=>{const T=el("div");T.className="nav tabs";names.forEach((name,k)=>{const t=el("button",name,T);t.setAttribute("aria-pressed",k===on);if(k===on)t.style.background="var(--hi)",t.style.color="#20321f";t.onclick=()=>go(k)})};
 const save=v=>{try{localStorage.setItem("riverKeeperTab",v)}catch(e){}};
-row(["Beginner","Intermediate","Advanced"],level,k=>{save(k?"code"+k:"");k?showCode(k-1):goTo(n)});
+row(["Beginner","Intermediate","Advanced","Data projects","Chart studio"],level,k=>{save(k===4?"studio":k===3?"proj":k?"code"+k:"");k===4?showStudio():k===3?showProject():k?showCode(k-1):goTo(n)});
 if(!level)row(SECS,active,k=>goTo(inSec(k)[0]))}
 const step=d=>{const a=inSec(L[n].sec);goTo(a[(a.indexOf(n)+d+a.length)%a.length])};
 function show(){const l=L[n];playId++;$("app").textContent="";let prog=(l.start||[]).map(i=>l.cards[i]);
@@ -438,6 +438,335 @@ const toggle=(label,text,code)=>{const b=el("button",label),box=el("pre");box.cl
 toggle("Need a hint?",hint);toggle("Show a worked solution (try first)",sol);
 const r=el("button","Reset my code");r.onclick=()=>{if(confirm("Replace your code with the starting code?")){delete saved.code[title];keep();showCode()}};
 const nav=el("div");nav.className="nav";el("button","◀ Previous",nav).onclick=()=>{m=(m+list.length-1)%list.length;showCode();scrollTo(0,0)};el("button","Next ▶",nav).onclick=()=>{m=(m+1)%list.length;showCode();scrollTo(0,0)}}
-let startTab="";try{startTab=localStorage.getItem("riverKeeperTab")}catch(e){}startTab&&startTab.startsWith("code")?showCode(startTab==="code2"?1:0):show();
+// ---- data projects: pandas and graphs on a CSV file
+const SAMPLE=(()=>{const rows=["date,rain_mm"];let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const chance=[.08,.1,.15,.25,.4,.65,.85,.82,.65,.15,.03,.05],size=[6,8,9,10,13,17,19,18,15,10,5,6];
+for(let d=new Date(Date.UTC(2025,0,1));d.getUTCFullYear()===2025;d.setUTCDate(d.getUTCDate()+1)){const k=d.getUTCMonth();let v=rnd()<chance[k]?(-Math.log(1-rnd())*size[k]).toFixed(1):"0.0";
+const gap=rnd();if(gap<.02)v="-999";else if(gap<.03)v="";const row=d.toISOString().slice(0,10)+","+v;rows.push(row);if(rows.length===100)rows.push(row)}return rows.join("\n")+"\n"})();
+const LOAD=`import pandas as pd\n\ndf = pd.read_csv("data.csv")\n`;
+const CLEAN=LOAD+`df["date"] = pd.to_datetime(df["date"])\ndf = df.drop_duplicates(subset="date")\ndf["rain_mm"] = df["rain_mm"].mask(df["rain_mm"] == -999)\n`;
+const MONTH=CLEAN+`month = df["date"].dt.to_period("M")\nmonthly = df.groupby(month)["rain_mm"].sum(min_count=1)\n`;
+const P=[
+["Open the file","Load data.csv into a table called df. Print the first rows, the size and the column types.",LOAD.replace('df = pd.read_csv("data.csv")\n','# read the file into df\n\n# print df.head(), df.shape and df.dtypes\n'),LOAD+`print(df.head())\nprint(df.shape)\nprint(df.dtypes)\n`,"pd.read_csv takes the file name."],
+["Find the problems","Count the blank values, the -999 codes and the repeated dates. Save them as blanks, codes and repeats.",LOAD+`\nblanks = \ncodes = \nrepeats = \nprint(blanks, codes, repeats)\n`,LOAD+`blanks = df["rain_mm"].isna().sum()\ncodes = (df["rain_mm"] == -999).sum()\nrepeats = df["date"].duplicated().sum()\nprint(blanks, codes, repeats)\n`,"isna(), == -999 and duplicated() each give True or False, which sum() counts."],
+["Clean the data","Turn date into real dates, remove repeated dates, and turn -999 into a missing value. Keep the result in df.",LOAD+`\n# 1. convert the date column\n# 2. drop repeated dates\n# 3. hide the -999 codes\n\nprint(df.describe())\n`,CLEAN+`print(df.describe())\n`,"pd.to_datetime, drop_duplicates and mask are the three tools."],
+["Monthly totals","Make monthly: the total rain for each month, in date order. A month with no readings should stay missing, not zero. Also print how many days each month has.",CLEAN+`\n# group by month and add up\nmonthly = \nprint(monthly)\n`,MONTH+`print(monthly)\nprint(df.groupby(month)["rain_mm"].count())\n`,'Group by df["date"].dt.to_period("M"), and use sum(min_count=1).'],
+["Draw the chart","Draw one bar per month, with a title and a label on the y axis.",MONTH+`\nimport matplotlib.pyplot as plt\n\nfig, ax = plt.subplots(figsize=(8, 4))\n# draw the bars, add a title and a y label\n\nplt.tight_layout()\nplt.show()\n`,MONTH+`import matplotlib.pyplot as plt\n\nfig, ax = plt.subplots(figsize=(8, 4))\nax.bar(monthly.index.astype(str), monthly, color="#2f9fc4")\nax.set_title("Monthly rainfall")\nax.set_ylabel("Rain (mm)")\nax.tick_params(axis="x", rotation=60)\nplt.tight_layout()\nplt.show()\n`,"ax.bar(labels, values), ax.set_title and ax.set_ylabel."],
+["Save a report","Save summary.csv with the columns month, total_mm and days (days with a reading). Then print the June to September total of each year.",MONTH+`\n# build a table called summary and save it\n\n# print the monsoon total\n`,MONTH+`summary = pd.DataFrame({\n    "month": monthly.index.astype(str),\n    "total_mm": monthly.round(1).values,\n    "days": df.groupby(month)["rain_mm"].count().values,\n})\nsummary.to_csv("summary.csv", index=False)\nmonsoon = df[df["date"].dt.month.between(6, 9)]\nprint(monsoon.groupby(monsoon["date"].dt.year)["rain_mm"].sum().round(1))\n`,'summary.to_csv("summary.csv", index=False) writes the file.']];
+// ---- water level project
+const WSAMPLE=(()=>{const rows=["datetime,water_level_m"];let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+for(let h=0;h<720;h++){const t=new Date(Date.UTC(2025,6,1,h)).toISOString().slice(0,16).replace("T"," ");const day=h/24,peak=(c,a,w)=>a*Math.exp(-(((day-c)/(day<c?w:w*2.5))**2));
+let v=(1.6+peak(7,1.7,.5)+peak(18,2.4,.7)+peak(25,1.2,.4)+(rnd()-.5)*.04).toFixed(2);const r=rnd();if(r<.015)v="-999";else if(r<.022)v="";if(h===300||h===555)v="12.50";rows.push(t+","+v)}return rows.join("\n")+"\n"})();
+const WL=`import pandas as pd\n\ndf = pd.read_csv("level.csv")\n`;
+const WC=WL+`df["datetime"] = pd.to_datetime(df["datetime"])\ndf = df.set_index("datetime").sort_index()\nbad = (df["water_level_m"] < 0) | (df["water_level_m"] > 10)\ndf["water_level_m"] = df["water_level_m"].mask(bad)\n`;
+const PLT=`import matplotlib.pyplot as plt\n`;
+const W=[
+["Read the time series","Load level.csv into df, turn datetime into real times and make it the index, in time order.",WL+`\n# convert, set the index, sort\n\nprint(df.head())\n`,WL+`df["datetime"] = pd.to_datetime(df["datetime"])\ndf = df.set_index("datetime").sort_index()\nprint(df.head())\nprint(df.index.min(), df.index.max())\n`,"pd.to_datetime, then set_index and sort_index."],
+["Quality control","In this project, a level below 0 or above 10 m is impossible. Set those values to missing, then print how many values are missing.",WL+`df["datetime"] = pd.to_datetime(df["datetime"])\ndf = df.set_index("datetime").sort_index()\n\n# mask the impossible values\n\n`,WC+`print(df["water_level_m"].isna().sum())\nprint(df.describe())\n`,"mask() replaces values where a condition is True. | means or."],
+["Daily mean and maximum","Make daily: a table with the columns mean and max of the level for each day.",WC+`\ndaily = \nprint(daily.head())\n`,WC+`daily = df["water_level_m"].resample("D").agg(["mean", "max"])\nprint(daily.head())\n`,'resample("D") groups a time index by day; agg takes a list.'],
+["Find the peak","Save the highest level as peak and the time it happened as peak_time.",WC+`\npeak = \npeak_time = \nprint(peak, peak_time)\n`,WC+`peak = df["water_level_m"].max()\npeak_time = df["water_level_m"].idxmax()\nprint(peak, peak_time)\n`,"max() gives the value and idxmax() gives its index."],
+["Time above warning level","Use 3.0 m as the warning level for practice. Save the number of readings at or above it as hours_above, and the number of separate times the level crossed up to it as episodes.",WC+`\nWARNING = 3.0\nhours_above = \nepisodes = \nprint(hours_above, episodes)\n`,WC+`WARNING = 3.0\nabove = df["water_level_m"].interpolate() >= WARNING\nhours_above = (df["water_level_m"] >= WARNING).sum()\nepisodes = (above & ~above.shift(fill_value=False)).sum()\nprint(hours_above, episodes)\n`,"Fill gaps with interpolate() before looking for crossings, so one gap does not split a flood. Compare each value with shift()."],
+["Draw the hydrograph","Plot the level against time, add a dashed horizontal line at 3.0 m, a title and a y label.",WC+PLT+`\nfig, ax = plt.subplots(figsize=(8, 4))\n# line, warning line, title, label\n\nfig.autofmt_xdate()\nplt.show()\n`,WC+PLT+`fig, ax = plt.subplots(figsize=(8, 4))\nax.plot(df.index, df["water_level_m"], label="Level")\nax.axhline(3.0, color="red", linestyle="--", label="Warning")\nax.set_title("Water level")\nax.set_ylabel("Level (m)")\nax.legend()\nfig.autofmt_xdate()\nplt.show()\n`,"ax.plot for the series and ax.axhline for the warning line."],
+["Save the daily report","Save daily.csv with the columns date, mean_m and max_m, rounded to 2 decimals.",WC+`daily = df["water_level_m"].resample("D").agg(["mean", "max"])\n\n# rename, name the index, round and save\n`,WC+`daily = df["water_level_m"].resample("D").agg(["mean", "max"])\nreport = daily.round(2).rename(columns={"mean": "mean_m", "max": "max_m"})\nreport.index.name = "date"\nreport.to_csv("daily.csv")\nprint(report.head())\n`,'rename(columns={...}), index.name = "date", then to_csv.']];
+// ---- maps project
+const STATIONS="name,lat,lon,rain_mm\nS1,27.74,85.22,62\nS2,27.77,85.33,88\nS3,27.76,85.43,120\nS4,27.69,85.24,45\nS5,27.69,85.31,51\nS6,27.71,85.38,73\nS7,27.63,85.23,58\nS8,27.62,85.34,96\nS9,27.65,85.41,81\nS10,27.67,85.45,104\n";
+const ZONES=JSON.stringify({type:"FeatureCollection",features:["NW","N","NE","SW","S","SE"].map((z,i)=>{const x=85.18+(i%3)*.1,y=i<3?27.7:27.6;return{type:"Feature",properties:{zone:z},geometry:{type:"Polygon",coordinates:[[[x,y],[x+.1,y],[x+.1,y+.1],[x,y+.1],[x,y]]]}}})});
+const G0=`import pandas as pd\nimport geopandas as gpd\n\ndf = pd.read_csv("stations.csv")\n`;
+const G1=G0+`stations = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df["lon"], df["lat"]), crs="EPSG:4326")\n`;
+const G2=G1+`zones = gpd.read_file("zones.geojson")\n`;
+const G=[
+["Points from coordinates","Turn the station table into a GeoDataFrame called stations, with the coordinate system EPSG:4326.",G0+`\nstations = \nprint(stations)\n`,G1+`print(stations)\nprint(stations.crs)\n`,"gpd.points_from_xy takes longitude first, then latitude."],
+["Your first map","Plot the stations and give the map a title.",G1+PLT+`\n# plot the stations and set a title\n\nplt.show()\n`,G1+PLT+`ax = stations.plot(color="red", figsize=(7, 5))\nax.set_title("Rain stations")\nplt.show()\n`,"stations.plot() returns the axes; call set_title on it."],
+["Layers and labels","Read zones.geojson into zones. Draw the zones, then the stations on top, and label each station with its name.",G1+PLT+`\nzones = \n# draw zones first, then stations, then labels\n\nplt.show()\n`,G2+PLT+`ax = zones.plot(facecolor="none", edgecolor="black", figsize=(7, 5))\nstations.plot(ax=ax, color="red")\nfor row in stations.itertuples():\n    ax.annotate(row.name, (row.lon, row.lat), xytext=(3, 3), textcoords="offset points")\nax.set_title("Stations and zones")\nplt.show()\n`,"Pass ax=ax to draw on the same map. ax.annotate writes text."],
+["Measure areas","Degrees are not distances. Reproject the zones to EPSG:32645 (UTM 45N, suited to central Nepal) and add a column area_km2 to zones.",G2+`\n# reproject, then work out the area\n\nprint(zones[["zone", "area_km2"]])\n`,G2+`zones["area_km2"] = zones.to_crs("EPSG:32645").area / 1e6\nprint(zones[["zone", "area_km2"]])\n`,"to_crs changes the projection; area is in square metres."],
+["Spatial join","Find which zone each station is in. Make summary: the mean rain_mm for each zone.",G2+`\njoined = \nsummary = \nprint(summary)\n`,G2+`joined = gpd.sjoin(stations, zones, predicate="within")\nsummary = joined.groupby("zone")["rain_mm"].mean()\nprint(summary)\n`,"gpd.sjoin links points to polygons; then group by zone."],
+["Choropleth map","Colour each zone by its mean rainfall, with a legend and a title.",G2+`joined = gpd.sjoin(stations, zones, predicate="within")\nsummary = joined.groupby("zone")["rain_mm"].mean()\n`+PLT+`\n# merge summary into zones and plot the rain_mm column\n\nplt.show()\n`,G2+`joined = gpd.sjoin(stations, zones, predicate="within")\nsummary = joined.groupby("zone")["rain_mm"].mean()\nmapped = zones.merge(summary, on="zone", how="left")\n`+PLT+`ax = mapped.plot(column="rain_mm", cmap="Blues", legend=True, edgecolor="black", figsize=(7, 5), missing_kwds={"color": "lightgrey"})\nstations.plot(ax=ax, color="black", markersize=10)\nax.set_title("Mean rainfall by zone (mm)")\nplt.show()\n`,'merge on "zone", then plot(column="rain_mm", legend=True).'],
+["Buffer a river","A practice river line is given. Find the stations within 3 km of it and save their names in near, as a list.",G1+`from shapely.geometry import LineString\n\nriver = gpd.GeoSeries([LineString([(85.20, 27.75), (85.31, 27.70), (85.35, 27.62)])], crs="EPSG:4326")\n\n# work in metres\nnear = \nprint(near)\n`,G1+`from shapely.geometry import LineString\n\nriver = gpd.GeoSeries([LineString([(85.20, 27.75), (85.31, 27.70), (85.35, 27.62)])], crs="EPSG:4326")\nzone = river.to_crs("EPSG:32645").buffer(3000).iloc[0]\ninside = stations.to_crs("EPSG:32645").within(zone)\nnear = stations[inside]["name"].tolist()\nprint(near)\n`,"Reproject both to EPSG:32645, buffer(3000), then within()."]];
+const TRACKS=[
+{name:"Rainfall",steps:P,files:{"data.csv":SAMPLE},cols:{"data.csv":["date","rain_mm"]},packs:["pandas","matplotlib"],about:"Sample: one made-up year of daily rain. Your own file needs the columns date (YYYY-MM-DD) and rain_mm, using -999 or a blank for missing days."},
+{name:"Water level",steps:W,files:{"level.csv":WSAMPLE},cols:{"level.csv":["datetime","water_level_m"]},packs:["pandas","matplotlib"],about:"Sample: one made-up month of hourly river levels with gaps and two sensor spikes. Your own file needs the columns datetime and water_level_m."},
+{name:"Maps (GeoPandas)",steps:G,files:{"stations.csv":STATIONS,"zones.geojson":ZONES},cols:{"stations.csv":["name","lat","lon","rain_mm"]},packs:["pandas","matplotlib","geopandas","fiona","pyproj","shapely"],about:"Sample: made-up stations and six square zones near Kathmandu, not real boundaries. Your own files: a CSV with name, lat, lon, rain_mm, and a GeoJSON of areas in longitude and latitude with a property called zone."}];
+const RUNNER=`
+import json, io, os, base64, contextlib, traceback
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import pandas as pd
+
+OUTPUTS = ["summary.csv", "daily.csv"]
+
+def _same(a, b, tol=0.06):
+    a, b = list(a), list(b)
+    return len(a) == len(b) and all((pd.isna(x) and pd.isna(y)) or abs(x - y) < tol for x, y in zip(a, b))
+
+def _chart(title_needed=True):
+    assert plt.get_fignums(), "No picture was drawn."
+    ax = plt.gcf().axes[0]
+    if title_needed:
+        assert ax.get_title(), "Add a title."
+    return ax
+
+def _check(step, ns):
+    raw = pd.read_csv("data.csv")
+    good = raw.copy()
+    good["date"] = pd.to_datetime(good["date"])
+    good = good.drop_duplicates(subset="date")
+    good["rain_mm"] = good["rain_mm"].mask(good["rain_mm"] == -999)
+    month = good["date"].dt.to_period("M")
+    want = good.groupby(month)["rain_mm"].sum(min_count=1)
+    same = lambda a: len(a) == len(want) and all((pd.isna(x) and pd.isna(y)) or abs(x - y) < 0.06 for x, y in zip(a, want))
+    if step == 0:
+        assert isinstance(ns.get("df"), pd.DataFrame) and ns["df"].shape == raw.shape, "df should hold the whole file."
+    if step == 1:
+        found = [ns.get(k) for k in ("blanks", "codes", "repeats")]
+        right = [raw["rain_mm"].isna().sum(), (raw["rain_mm"] == -999).sum(), raw["date"].duplicated().sum()]
+        for name, a, b in zip(("blanks", "codes", "repeats"), found, right):
+            assert a == b, name + " is not right yet."
+    if step == 2:
+        d = ns.get("df")
+        assert d is not None and str(d["date"].dtype).startswith("datetime"), "date is not a real date yet."
+        assert len(d) == len(good), "Repeated dates are still there, or too many rows were removed."
+        assert not (d["rain_mm"] == -999).any(), "-999 is still in the data."
+        assert d["rain_mm"].isna().sum() == good["rain_mm"].isna().sum(), "Keep missing days as missing."
+    if step >= 3:
+        m = ns.get("monthly")
+        if step != 5:
+            assert m is not None and same(list(m)), "monthly does not match. Check cleaning, order and min_count."
+    if step == 4:
+        assert plt.get_fignums(), "No chart was drawn."
+        ax = plt.gcf().axes[0]
+        assert len(ax.patches) == len(want), "Draw one bar for each month."
+        assert ax.get_title() and ax.get_ylabel(), "Add a title and a y label."
+    if step == 5:
+        assert os.path.exists("summary.csv"), "summary.csv was not saved."
+        t = pd.read_csv("summary.csv")
+        assert list(t.columns) == ["month", "total_mm", "days"], "Use the columns month, total_mm, days."
+        assert same(list(t["total_mm"])), "The totals in summary.csv do not match."
+        assert list(t["days"]) == list(good.groupby(month)["rain_mm"].count()), "days should count days with a reading."
+
+def _water(step, ns):
+    raw = pd.read_csv("level.csv")
+    good = raw.copy()
+    good["datetime"] = pd.to_datetime(good["datetime"])
+    good = good.set_index("datetime").sort_index()
+    level = good["water_level_m"].mask((good["water_level_m"] < 0) | (good["water_level_m"] > 10))
+    d = ns.get("df")
+    assert d is not None, "Keep your table in df."
+    if step == 0:
+        assert str(d.index.dtype).startswith("datetime") and d.index.is_monotonic_increasing and len(d) == len(raw), "datetime should be a sorted time index."
+        return
+    assert "water_level_m" in d and _same(d["water_level_m"], level, 0.001), "Impossible values should be missing, and nothing else."
+    daily = level.resample("D").agg(["mean", "max"])
+    if step == 2:
+        r = ns.get("daily")
+        assert r is not None and _same(r["mean"], daily["mean"]) and _same(r["max"], daily["max"]), "daily should have the columns mean and max."
+    if step == 3:
+        assert ns.get("peak") == level.max() and ns.get("peak_time") == level.idxmax(), "peak or peak_time is not right."
+    if step == 4:
+        above = level.interpolate() >= 3.0
+        assert ns.get("hours_above") == (level >= 3.0).sum(), "hours_above is not right."
+        assert ns.get("episodes") == (above & ~above.shift(fill_value=False)).sum(), "episodes is not right. Do gaps split your floods?"
+    if step == 5:
+        ax = _chart()
+        assert len(ax.lines) >= 2 and ax.get_ylabel(), "Draw the level and the warning line, and label the y axis."
+    if step == 6:
+        assert os.path.exists("daily.csv"), "daily.csv was not saved."
+        t = pd.read_csv("daily.csv")
+        assert list(t.columns) == ["date", "mean_m", "max_m"], "Use the columns date, mean_m, max_m."
+        assert _same(t["mean_m"], daily["mean"]) and _same(t["max_m"], daily["max"]), "The values do not match."
+
+def _maps(step, ns):
+    import geopandas as gpd
+    from shapely.geometry import LineString
+    df = pd.read_csv("stations.csv")
+    pts = gpd.GeoDataFrame(df, geometry=gpd.points_from_xy(df["lon"], df["lat"]), crs="EPSG:4326")
+    zones = gpd.read_file("zones.geojson")
+    s = ns.get("stations")
+    assert isinstance(s, gpd.GeoDataFrame) and len(s) == len(df), "stations should be a GeoDataFrame with every station."
+    assert s.crs is not None and s.crs.to_epsg() == 4326, "Set crs to EPSG:4326."
+    assert _same(s.geometry.x, df["lon"], 1e-6) and _same(s.geometry.y, df["lat"], 1e-6), "x is longitude and y is latitude."
+    if step == 1:
+        assert _chart().collections, "Plot the stations."
+    if step == 2:
+        ax = _chart(False)
+        assert len(ax.collections) >= 2, "Draw both the zones and the stations on one map."
+        assert len(ax.texts) >= len(df), "Label every station."
+    if step == 3:
+        z = ns.get("zones")
+        assert z is not None and "area_km2" in z, "Add the column area_km2."
+        assert _same(z["area_km2"], zones.to_crs("EPSG:32645").area / 1e6, 0.5), "The areas are not right. Reproject first."
+    want = gpd.sjoin(pts, zones, predicate="within").groupby("zone")["rain_mm"].mean()
+    if step == 4:
+        r = ns.get("summary")
+        assert r is not None and list(r.index) == list(want.index) and _same(r, want), "summary should be the mean rain for each zone."
+    if step == 5:
+        ax = _chart()
+        assert len(plt.gcf().axes) >= 2, "Add legend=True."
+        assert ax.collections, "Plot the zones coloured by rain."
+    if step == 6:
+        river = gpd.GeoSeries([LineString([(85.20, 27.75), (85.31, 27.70), (85.35, 27.62)])], crs="EPSG:4326")
+        area = river.to_crs("EPSG:32645").buffer(3000).iloc[0]
+        right = pts[pts.to_crs("EPSG:32645").within(area)]["name"].tolist()
+        assert sorted(ns.get("near", [None])) == sorted(right), "near is not right. Are you measuring in metres?"
+
+def _project(code, files, track, step):
+    for name, text in json.loads(files).items():
+        open(name, "w").write(text)
+    for name in OUTPUTS:
+        if os.path.exists(name):
+            os.remove(name)
+    plt.close("all")
+    ns, out, ok, msg = {}, io.StringIO(), False, ""
+    with contextlib.redirect_stdout(out):
+        try:
+            exec(code, ns)
+        except Exception:
+            msg = traceback.format_exc(limit=0).strip()
+    if not msg:
+        try:
+            [_check, _water, _maps, lambda step, ns: None][track](step, ns)
+            ok = True
+        except AssertionError as e:
+            msg = str(e)
+        except Exception as e:
+            msg = "Not finished yet: " + type(e).__name__ + ": " + str(e)
+    images = []
+    for n in plt.get_fignums():
+        b = io.BytesIO()
+        plt.figure(n).savefig(b, format="png", dpi=110, bbox_inches="tight")
+        images.append(base64.b64encode(b.getvalue()).decode())
+    saved = {n: open(n).read() for n in OUTPUTS if os.path.exists(n)}
+    return json.dumps({"ok": ok, "msg": msg, "out": out.getvalue()[:4000], "images": images, "saved": saved})
+`;
+const PSRC=`importScripts("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
+let py;const ready=loadPyodide().then(async p=>{py=p;await p.loadPackage(["pandas","matplotlib"]);p.runPython(${JSON.stringify(RUNNER)})});
+onmessage=async e=>{const d=e.data;try{await ready;await py.loadPackage(d.packs)}catch(x){postMessage({fail:1});return}postMessage({ready:1});try{const f=py.globals.get("_project");const r=f(d.code,d.files,d.track,d.step);f.destroy();postMessage({res:JSON.parse(r)})}catch(x){postMessage({res:{ok:false,msg:String(x.message).slice(-600),out:"",images:[],saved:{}}})}}`;
+let pw=null,pjob=null,ptimer=0,pstep=0,track=0,proj={code:{},done:{}},mine={};
+try{Object.assign(proj,JSON.parse(localStorage.getItem("riverKeeperProj")))}catch(e){}
+const pkeep=()=>{try{localStorage.setItem("riverKeeperProj",JSON.stringify(proj))}catch(e){}};
+function pstop(msg){clearTimeout(ptimer);if(pw)pw.terminate();pw=null;const j=pjob;pjob=null;if(j)j.done({ok:false,msg,out:"",images:[],saved:{}})}
+function prun(msg,done){if(pjob)return false;pjob={done};
+if(!pw){pw=new Worker(URL.createObjectURL(new Blob([PSRC],{type:"text/javascript"})));const bad="Python could not load. Check your internet and try again.";pw.onerror=()=>pstop(bad);
+pw.onmessage=e=>{const d=e.data;if(d.fail)return pstop(bad);clearTimeout(ptimer);if(d.ready){ptimer=setTimeout(()=>pstop("Stopped after 60 seconds. Is there a loop that never ends?"),60000);return}const j=pjob;pjob=null;if(j)j.done(d.res)}}
+ptimer=setTimeout(()=>pstop("Loading took too long. Check your internet and try again."),240000);pw.postMessage(msg);return true}
+function download(label,name,text,box){const a=el("a",label,box);a.href=URL.createObjectURL(new Blob([text],{type:"text/plain"}));a.download=name;a.style.cssText="display:block;color:var(--ink);margin:8px 0"}
+function showProject(){playId++;const T=TRACKS[track],[title,brief,starter,sol,hint]=T.steps[pstep],key=i=>track?track+":"+i:i;$("app").textContent="";tabs(SECS.length+2);
+const R=el("div");R.className="nav tabs";TRACKS.forEach((x,k)=>{const b=el("button",x.name,R);b.setAttribute("aria-pressed",k===track);if(k===track)b.className="on";b.onclick=()=>{track=k;pstep=0;showProject()}});
+const map=el("div");T.steps.forEach((x,i)=>{const b=el("button",(proj.done[key(i)]?"✓":"")+(i+1)+". "+x[0],map);if(i===pstep)b.className="on";b.onclick=()=>{pstep=i;showProject()}});
+el("p","Real tools. Needs internet, and the first run of each project can take a minute or two.");el("p",T.about);
+Object.entries(T.files).forEach(([name,sample])=>{const up=mine[name];el("p",up?`Using your file ${up.from} as ${name}. It stays in this browser.`:`Using the sample ${name}.`);
+const file=el("input");file.type="file";file.id="file-"+name.split(".")[0];file.setAttribute("aria-label","Choose your own "+name);file.accept=name.endsWith("csv")?".csv":".geojson,.json";
+file.onchange=async()=>{const f=file.files[0];if(!f)return;const t=(await f.text()).replace(/^\uFEFF/,"");const need=T.cols[name];
+if(need){const head=t.split(/\r?\n/)[0].split(",").map(x=>x.trim());if(!need.every(c=>head.includes(c)))return alert("The first line needs these column names: "+need.join(", "))}
+else{try{if(!JSON.parse(t).features.every(x=>x.properties&&x.properties.zone!==undefined))throw 0}catch(e){return alert("Choose a GeoJSON file where every area has a property called zone.")}}
+mine[name]={text:t,from:f.name};showProject()};
+if(up)el("button","Go back to the sample "+name).onclick=()=>{delete mine[name];showProject()};
+download("⬇ Download the sample "+name,name,sample)});
+el("h2",`Step ${pstep+1} of ${T.steps.length}: ${title}`);el("p",brief);
+const ed=el("textarea");ed.className="ed";ed.id="code";ed.spellcheck=false;ed.setAttribute("aria-label","Your Python code");ed.value=proj.code[key(pstep)]??starter;ed.oninput=()=>{proj.code[key(pstep)]=ed.value;pkeep()};
+ed.onkeydown=e=>{if(e.key==="Tab"&&!e.shiftKey){e.preventDefault();ed.setRangeText("    ",ed.selectionStart,ed.selectionEnd,"end");ed.oninput()}if(e.key==="Escape")ed.blur()};
+const go=el("button","▶ Run");go.id="run";const box=el("div");box.id="result";box.setAttribute("aria-live","polite");
+go.onclick=()=>{const here=pstep,k=track,hk=key(pstep),files={};for(const n in T.files)files[n]=mine[n]?mine[n].text:T.files[n];
+if(!prun({code:ed.value,files:JSON.stringify(files),track:k,step:here,packs:T.packs},d=>{if(!box.isConnected)return;box.textContent="";
+el("p",d.ok?"✅ Step complete!":"❌ "+d.msg,box).style.whiteSpace="pre-wrap";if(d.out){const o=el("pre",d.out,box);o.className="ed";o.style.cssText="white-space:pre;overflow:auto"}
+d.images.forEach(x=>{const im=el("img",null,box);im.src="data:image/png;base64,"+x;im.alt="Your chart or map";im.style.cssText="width:100%;border-radius:10px"});
+if(d.images[0]){const a=el("a","⬇ Download the picture",box);a.href="data:image/png;base64,"+d.images[0];a.download="picture.png";a.style.color="var(--ink)"}
+for(const n in d.saved)download("⬇ Download "+n,n,d.saved[n],box);
+if(d.ok){proj.done[hk]=1;pkeep();map.children[here].textContent="✓"+(here+1)+". "+T.steps[here][0]}}))return;box.textContent="Working… loading the tools if this is the first run."};
+const toggle=(label,text)=>{const b=el("button",label),x=el("pre");x.className="ed";x.textContent=text;x.hidden=true;b.onclick=()=>{x.hidden=!x.hidden;b.textContent=x.hidden?label:"Hide"}};
+toggle("Need a hint?",hint);toggle("Show a worked solution (try first)",sol);
+el("button","Reset this step").onclick=()=>{if(confirm("Replace your code with the starting code?")){delete proj.code[key(pstep)];pkeep();showProject()}};
+const d=el("details");el("summary","💻 Run it on your own computer",d);
+["1. Put the data files and your script in the same folder.","2. Install once: pip install pandas matplotlib geopandas","3. Copy the code from a step into a .py file saved in that folder.","4. Run it from that folder. Charts and maps open or appear in the Plots pane of Spyder.","If installing geopandas fails on Windows, try conda: conda install -c conda-forge geopandas"].forEach(t=>el("p",t,d));
+const nav=el("div");nav.className="nav";el("button","◀ Previous",nav).onclick=()=>{pstep=(pstep+T.steps.length-1)%T.steps.length;showProject();scrollTo(0,0)};el("button","Next ▶",nav).onclick=()=>{pstep=(pstep+1)%T.steps.length;showProject();scrollTo(0,0)}}
+// ---- chart studio
+const KINDS={bar:"Bar chart",barh:"Horizontal bar",line:"Line graph",scatter:"Scatter plot",pie:"Pie chart",hist:"Histogram"};
+const WHEN={bar:"Compares amounts between categories, such as rainfall by month. Start the axis at zero.",barh:"Like a bar chart, but easier to read when names are long.",line:"Shows change over an ordered sequence, usually time, such as water level by hour.",scatter:"Shows how two sets of numbers relate. Put two value columns in the data: the first goes across, the second goes up. A pattern does not prove that one causes the other.",pie:"Shows parts of one whole. Use only a few slices, and no negative values.",hist:"Shows how often values fall in each range. It uses the first value column, and the labels are ignored."};
+const CDEF={data:"month,2024,2025\nJun,210,260\nJul,390,340\nAug,350,410\nSep,180,150",kind:"bar",width:640,height:420,bg:"#ffffff",color:"#2f9fc4",color2:"#f2a541",bar:70,line:3,marker:5,bins:6,grid:false,font:"sans-serif",
+title:"Monsoon rainfall (made-up numbers)",tsize:20,tcolor:"#20321f",tloc:"center",tpad:12,tbold:true,xlabel:"Month",ylabel:"Rain (mm)",lsize:14,lcolor:"#20321f",xloc:"center",yloc:"center",ksize:12,kcolor:"#444444",rot:0,
+legend:"upper right",values:false,vsize:11,vcolor:"#20321f",note:"",nx:50,ny:80,nsize:13,ncolor:"#b4321f"};
+const GROUPS=[
+["Chart and colours",[["kind","Chart type",KINDS],["color","First series colour","color"],["color2","Second series colour","color"],["bg","Background","color"],["grid","Grid lines","check"],["bar","Bar width (%)",[20,100]],["line","Line thickness",[1,8]],["marker","Point size",[2,12]],["bins","Histogram bars",[2,20]],["width","Picture width",[360,900,20]],["height","Picture height",[260,700,20]]]],
+["Title",[["title","Title text","text"],["tsize","Size",[8,36]],["tcolor","Colour","color"],["tloc","Position",{left:"Left",center:"Centre",right:"Right"}],["tpad","Gap below title",[0,40]],["tbold","Bold","check"],["font","Font for all text",{"sans-serif":"Sans-serif",serif:"Serif",monospace:"Monospace"}]]],
+["Axis labels and numbers",[["xlabel","X label","text"],["ylabel","Y label","text"],["lsize","Label size",[8,24]],["lcolor","Label colour","color"],["xloc","X label position",{left:"Left",center:"Centre",right:"Right"}],["yloc","Y label position",{bottom:"Bottom",center:"Centre",top:"Top"}],["ksize","Tick text size",[7,20]],["kcolor","Tick text colour","color"],["rot","Turn the bottom text (degrees)",[0,90,5]]]],
+["Legend and values",[["legend","Legend position",{"upper right":"Top right","upper left":"Top left","lower right":"Bottom right","lower left":"Bottom left",none:"Hide"}],["values","Show values on the chart","check"],["vsize","Value size",[7,20]],["vcolor","Value colour","color"]]],
+["Your own note",[["note","Note text","text"],["nx","Across (%)",[0,100]],["ny","Up (%)",[0,100]],["nsize","Size",[8,30]],["ncolor","Colour","color"]]]];
+const TASKS=[["Change the chart to a line graph.",c=>c.kind==="line"],["Give the title a size of 24 or more and move it to the left.",c=>c.tsize>=24&&c.tloc==="left"],["Make the first series green, with no red or blue stronger than the green.",c=>{const[r,g,b]=[1,3,5].map(i=>parseInt(c.color.substr(i,2),16));return g>r+30&&g>b+30}],
+["Make a horizontal bar chart with values shown.",c=>c.kind==="barh"&&c.values],["Turn on the grid and hide the legend.",c=>c.grid&&c.legend==="none"],["Add the note 'Peak month' and place it in the upper half.",c=>c.note.trim().toLowerCase()==="peak month"&&c.ny>50],["Turn the bottom text by 45 degrees and move the Y label to the top.",c=>c.rot===45&&c.yloc==="top"],["Make a histogram with 10 bars.",c=>c.kind==="hist"&&c.bins===10]];
+let C={...CDEF},task=0;try{Object.assign(C,JSON.parse(localStorage.getItem("riverKeeperChart")))}catch(e){}
+const ckeep=()=>{try{localStorage.setItem("riverKeeperChart",JSON.stringify(C))}catch(e){}};
+function parseData(t){const rows=t.trim().split(/\r?\n/).map(r=>r.split(",").map(x=>x.trim())).filter(r=>r.some(x=>x));if(rows.length<2)throw"Add a header line and at least one row.";if(rows.length>61)throw"Use 60 rows or fewer here.";
+const n=Math.min(rows[0].length-1,2);if(n<1)throw"Each row needs a label and a number, separated by a comma.";
+const labels=[],series=rows[0].slice(1,n+1).map(name=>({name,v:[]}));rows.slice(1).forEach((r,i)=>{labels.push(r[0]);series.forEach((s,k)=>{const x=r[k+1]===undefined||r[k+1]===""?NaN:Number(r[k+1]);if(Number.isNaN(x))throw"Row "+(i+2)+" needs a number in every value column.";s.v.push(x)})});return{labels,series}}
+function ticks(lo,hi){const raw=(hi-lo)/5||1,m=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(k=>k*m).find(k=>k>=raw),out=[];const a=Math.floor(lo/st)*st,b=Math.ceil(hi/st)*st;for(let v=a;v<=b+st/2;v+=st)out.push(+v.toFixed(6));return out}
+function draw(box){box.textContent="";let D;try{D=parseData(C.data)}catch(e){el("p","❌ "+e,box);return false}
+const W=C.width,H=C.height,v=svg("svg",{viewBox:`0 0 ${W} ${H}`,xmlns:NS,role:"img","aria-label":`${KINDS[C.kind]}: ${C.title}`},box);v.style.cssText="width:100%;max-height:45vh;border:2px solid var(--ink);border-radius:10px";svg("rect",{width:W,height:H,fill:C.bg},v);
+const T=(x,y,t,size,color,anchor="middle",extra={})=>{const e=svg("text",{x,y,"font-size":size,"font-family":C.font,...extra},v);e.textContent=t;e.style.cssText=`fill:${color};text-anchor:${anchor};font-size:${size}px;font-family:${C.font};font-weight:${extra["font-weight"]||400}`;return e};
+const L_=C.kind==="barh"?Math.max(70,...D.labels.map(x=>x.length*C.ksize*.6+30)):70,R=W-20,top=C.tsize+C.tpad+16,B=H-(C.lsize+C.ksize+28+(C.rot?Math.max(...D.labels.map(x=>x.length))*C.ksize*.55*Math.sin(C.rot*Math.PI/180):0));
+const tx={left:[L_,"start"],center:[(L_+R)/2,"middle"],right:[R,"end"]}[C.tloc];T(tx[0],C.tsize+8,C.title,C.tsize,C.tcolor,tx[1],{"font-weight":C.tbold?700:400});
+const cols=[C.color,C.color2],val=(x,y,t,a)=>{if(C.values)T(x,y,t,C.vsize,C.vcolor,a)};let legend=D.series.map((s,k)=>[s.name,cols[k]]);
+if(C.kind==="pie"){const a=D.series[0].v,sum=a.reduce((x,y)=>x+y,0);if(a.some(x=>x<0)||!sum){el("p","❌ A pie chart needs values of zero or more.",box);return false}
+const cx=(L_+R)/2-20,cy=(top+H)/2,r=Math.min(R-L_,H-top)/2-30,pal=[C.color,C.color2,"#63c98a","#ef7b6c","#9b7fd1","#8d6e63","#607d8b","#c0ca33"];let at=-Math.PI/2;
+a.forEach((x,i)=>{const n=at+x/sum*Math.PI*2,p=t=>`${cx+r*Math.cos(t)} ${cy+r*Math.sin(t)}`;if(x===sum)svg("circle",{cx,cy,r,fill:pal[i%8]},v);else if(x)svg("path",{d:`M${cx} ${cy} L${p(at)} A${r} ${r} 0 ${n-at>Math.PI?1:0} 1 ${p(n)}Z`,fill:pal[i%8],stroke:C.bg},v);
+const m=(at+n)/2;T(cx+(r+18)*Math.cos(m),cy+(r+18)*Math.sin(m),D.labels[i],C.ksize,C.kcolor);val(cx+r*.62*Math.cos(m),cy+r*.62*Math.sin(m),Math.round(x/sum*100)+"%");at=n});legend=[]}
+else{const flip=C.kind==="barh",hist=C.kind==="hist",sc=C.kind==="scatter";let xs,ys=D.series,labels=D.labels;
+if(sc){if(D.series.length<2){el("p","❌ A scatter plot needs two value columns.",box);return false}}
+if(hist){const a=D.series[0].v,lo=Math.min(...a),hi=Math.max(...a),step=(hi-lo)/C.bins||1,count=Array(C.bins).fill(0);a.forEach(x=>count[Math.min(C.bins-1,Math.floor((x-(hi===lo?x-.5:lo))/step))]++);labels=count.map((_,i)=>+(lo+i*step).toFixed(1)+"");ys=[{name:D.series[0].name,v:count}];legend=[[D.series[0].name,C.color]]}
+const plotted=sc?D.series[1].v:ys.flatMap(s=>s.v),tk=ticks(Math.min(0,...plotted),Math.max(0,...plotted)||1),lo=tk[0],hi=tk.at(-1);
+const vy=x=>B-(x-lo)/(hi-lo)*(B-top),vx=x=>L_+(x-lo)/(hi-lo)*(R-L_);
+tk.forEach(t=>{if(flip){if(C.grid)svg("path",{d:`M${vx(t)} ${top}V${B}`,stroke:"#bbb"},v);T(vx(t),B+C.ksize+6,t,C.ksize,C.kcolor)}else{if(C.grid)svg("path",{d:`M${L_} ${vy(t)}H${R}`,stroke:"#bbb"},v);T(L_-6,vy(t)+C.ksize/3,t,C.ksize,C.kcolor,"end")}});
+svg("path",{d:`M${L_} ${top}V${B}H${R}`,stroke:"#333",fill:"none"},v);
+const below=(x,t)=>{const y=B+C.ksize+6;T(x,y,t,C.ksize,C.kcolor,C.rot?"end":"middle",C.rot?{transform:`rotate(${-C.rot} ${x} ${y})`}:{})};
+if(sc){const a=D.series[0].v,xt=ticks(Math.min(...a),Math.max(...a)),px=x=>L_+(x-xt[0])/(xt.at(-1)-xt[0])*(R-L_);xt.forEach(t=>{if(C.grid)svg("path",{d:`M${px(t)} ${top}V${B}`,stroke:"#bbb"},v);below(px(t),t)});a.forEach((x,i)=>{svg("circle",{cx:px(x),cy:vy(D.series[1].v[i]),r:C.marker,fill:C.color},v);val(px(x),vy(D.series[1].v[i])-C.marker-3,D.series[1].v[i])});legend=[]}
+else{const n=labels.length,slot=((flip?B-top:R-L_))/n,mid=i=>(flip?top:L_)+slot*(i+.5),bw=slot*(hist?1:C.bar/100)/ys.length;
+ys.forEach((s,k)=>{if(C.kind==="line"){svg("polyline",{points:s.v.map((x,i)=>mid(i)+","+vy(x)).join(" "),fill:"none",stroke:cols[k],"stroke-width":C.line},v);s.v.forEach((x,i)=>{svg("circle",{cx:mid(i),cy:vy(x),r:C.marker,fill:cols[k]},v);val(mid(i),vy(x)-C.marker-4,x)})}
+else s.v.forEach((x,i)=>{const p=mid(i)-bw*ys.length/2+bw*k;if(flip){svg("rect",{x:Math.min(vx(0),vx(x)),y:p,width:Math.abs(vx(x)-vx(0)),height:bw,fill:cols[k]},v);val(vx(x)+(x<0?-4:4),p+bw/2+C.vsize/3,x,x<0?"end":"start")}else{svg("rect",{x:p,y:Math.min(vy(0),vy(x)),width:bw,height:Math.abs(vy(x)-vy(0)),fill:cols[k],stroke:hist?C.bg:"none"},v);val(p+bw/2,x<0?vy(x)+C.vsize+2:vy(x)-4,x)}})});
+labels.forEach((t,i)=>flip?T(L_-6,mid(i)+C.ksize/3,t,C.ksize,C.kcolor,"end"):below(mid(i),t))}
+const xl={left:[L_,"start"],center:[(L_+R)/2,"middle"],right:[R,"end"]}[C.xloc];T(xl[0],H-8,C.xlabel,C.lsize,C.lcolor,xl[1]);
+const yl={bottom:[B,"start"],center:[(top+B)/2,"middle"],top:[top,"end"]}[C.yloc];T(C.lsize+2,yl[0],C.ylabel,C.lsize,C.lcolor,yl[1],{transform:`rotate(-90 ${C.lsize+2} ${yl[0]})`})}
+if(C.legend!=="none"&&legend.length){const w=Math.max(...legend.map(x=>x[0].length))*C.ksize*.6+30,h=legend.length*(C.ksize+6)+6,x=C.legend.includes("right")?R-w-4:L_+8,y=C.legend.includes("upper")?top+4:(C.kind==="pie"?H:B)-h-6;
+svg("rect",{x,y,width:w,height:h,fill:C.bg,stroke:"#999"},v);legend.forEach(([t,c],i)=>{const yy=y+6+i*(C.ksize+6);svg("rect",{x:x+6,y:yy,width:14,height:C.ksize,fill:c},v);T(x+26,yy+C.ksize-2,t,C.ksize,C.kcolor,"start")})}
+if(C.note)T(L_+(R-L_)*C.nx/100,B-(B-top)*C.ny/100,C.note,C.nsize,C.ncolor);return true}
+function pycode(){let D;try{D=parseData(C.data)}catch(e){return"# Fix the data first."}
+const q=JSON.stringify,list=a=>"["+a.map(q).join(", ")+"]",k=C.kind,a=["import matplotlib.pyplot as plt"];
+if(k==="bar"||k==="barh"||k==="line")if(D.series.length>1&&k!=="line")a.push("import numpy as np");
+a.push("",`plt.rcParams["font.family"] = ${q(C.font)}`,`labels = ${list(D.labels)}`);D.series.forEach((s,i)=>a.push(`y${i+1} = ${list(s.v)}`));
+a.push("",`fig, ax = plt.subplots(figsize=(${C.width/80}, ${C.height/80}), facecolor=${q(C.bg)})`,`ax.set_facecolor(${q(C.bg)})`);
+const n=D.series.length,name=i=>q(D.series[i].name),col=[q(C.color),q(C.color2)],w=C.bar/100;
+if(k==="bar"||k==="barh"){const f=k==="bar"?"bar":"barh",size=k==="bar"?"width":"height";
+if(n===1)a.push(`bars = ax.${f}(labels, y1, ${size}=${w}, color=${col[0]}, label=${name(0)})`,...(C.values?[`ax.bar_label(bars, fontsize=${C.vsize}, color=${q(C.vcolor)})`]:[]));
+else{a.push("x = np.arange(len(labels))");D.series.forEach((s,i)=>{a.push(`bars = ax.${f}(x ${i?"+":"-"} ${w/4}, y${i+1}, ${size}=${w/2}, color=${col[i]}, label=${name(i)})`);if(C.values)a.push(`ax.bar_label(bars, fontsize=${C.vsize}, color=${q(C.vcolor)})`)});a.push(`ax.set_${k==="bar"?"x":"y"}ticks(x, labels)`)}
+if(k==="barh")a.push("ax.invert_yaxis()")}
+if(k==="line")D.series.forEach((s,i)=>{a.push(`ax.plot(labels, y${i+1}, color=${col[i]}, linewidth=${C.line}, marker="o", markersize=${C.marker}, label=${name(i)})`);if(C.values)a.push(`for i, v in enumerate(y${i+1}):`,`    ax.annotate(str(v), (i, v), ha="center", xytext=(0, 7), textcoords="offset points", fontsize=${C.vsize}, color=${q(C.vcolor)})`)});
+if(k==="scatter")a.push(n<2?"# A scatter plot needs a second value column.":`ax.scatter(y1, y2, s=${C.marker**2*3}, color=${col[0]})`,...(C.values&&n>1?[`for a, b in zip(y1, y2):`,`    ax.annotate(str(b), (a, b), ha="center", xytext=(0, 7), textcoords="offset points", fontsize=${C.vsize}, color=${q(C.vcolor)})`]:[]));
+if(k==="hist")a.push(`counts, edges, bars = ax.hist(y1, bins=${C.bins}, color=${col[0]}, edgecolor=${q(C.bg)}, label=${name(0)})`,...(C.values?[`ax.bar_label(bars, fontsize=${C.vsize}, color=${q(C.vcolor)})`]:[]));
+if(k==="pie")a.push(`ax.pie(y1, labels=labels, textprops={"fontsize": ${C.ksize}, "color": ${q(C.kcolor)}}, startangle=90, counterclock=False${C.values?', autopct="%.0f%%"':""})`);
+a.push("",`ax.set_title(${q(C.title)}, fontsize=${C.tsize}, color=${q(C.tcolor)}, loc=${q(C.tloc)}, pad=${C.tpad}, fontweight=${q(C.tbold?"bold":"normal")})`);
+if(k!=="pie"){a.push(`ax.set_xlabel(${q(C.xlabel)}, fontsize=${C.lsize}, color=${q(C.lcolor)}, loc=${q(C.xloc)})`,`ax.set_ylabel(${q(C.ylabel)}, fontsize=${C.lsize}, color=${q(C.lcolor)}, loc=${q(C.yloc)})`,`ax.tick_params(labelsize=${C.ksize}, labelcolor=${q(C.kcolor)})`,`ax.tick_params(axis="x", labelrotation=${C.rot})`);
+if(C.grid)a.push("ax.grid(True)","ax.set_axisbelow(True)");if(C.legend!=="none"&&k!=="scatter")a.push(`ax.legend(loc=${q(C.legend)})`)}
+if(C.note)a.push(`ax.text(${C.nx/100}, ${C.ny/100}, ${q(C.note)}, transform=ax.transAxes, ha="center", fontsize=${C.nsize}, color=${q(C.ncolor)})`);
+a.push("plt.tight_layout()","plt.show()");return a.join("\n")}
+function showStudio(){playId++;$("app").textContent="";tabs(SECS.length+3);
+el("p","Change anything and watch the chart and its Python code update. This preview works offline; matplotlib's layout will differ a little.");
+const tk=el("div");tk.style.cssText="border:2px dashed var(--ink);border-radius:10px;padding:8px";const tp=el("p",null,tk),ck=el("button","Check my chart",tk),nx=el("button","Next challenge",tk);
+const say_=m=>tp.textContent=`Challenge ${task+1} of ${TASKS.length}: ${TASKS[task][0]}${m?" "+m:""}`;say_();ck.onclick=()=>say_(TASKS[task][1](C)?"✅ Done!":"❌ Not yet.");nx.onclick=()=>{task=(task+1)%TASKS.length;say_()};
+const pic=el("div");pic.id="pic";pic.style.cssText="margin:10px 0;position:sticky;top:0;background:var(--bg);z-index:1";const when=el("p");when.id="when";
+const code=document.createElement("pre");code.className="ed";code.id="pycode";code.style.cssText="white-space:pre;overflow:auto";const real=document.createElement("div");real.id="real";
+const update=()=>{ckeep();draw(pic);when.textContent="📘 "+KINDS[C.kind]+": "+WHEN[C.kind];code.textContent=pycode();real.textContent=""};
+const d0=el("details");d0.open=true;el("summary","Data",d0);el("p","First line: column names. Then one label and one or two numbers per line.",d0);
+const ta=el("textarea",null,d0);ta.className="ed";ta.id="data";ta.style.height="9rem";ta.value=C.data;ta.setAttribute("aria-label","Chart data");ta.oninput=()=>{C.data=ta.value;update()};
+const f=el("input",null,d0);f.type="file";f.accept=".csv,text/csv";f.setAttribute("aria-label","Load a CSV file");f.onchange=async()=>{if(f.files[0]){C.data=ta.value=(await f.files[0].text()).replace(/^\uFEFF/,"").trim();update()}};
+GROUPS.forEach(([name,items],g)=>{const d=el("details");d.open=g===0;d.style.margin="6px 0";el("summary",name,d);items.forEach(([key,label,type])=>{const l=el("label",null,d);l.style.cssText="display:flex;gap:8px;align-items:center;justify-content:space-between;margin:6px 0";el("span",label,l);let i,out;
+if(type&&typeof type==="object"&&!Array.isArray(type)){i=el("select",null,l);for(const k in type){const o=el("option",type[k],i);o.value=k}i.value=C[key]}
+else{i=el("input",null,l);if(Array.isArray(type)){i.type="range";[i.min,i.max,i.step]=[type[0],type[1],type[2]||1];i.value=C[key];out=el("output",C[key],l)}else if(type==="check"){i.type="checkbox";i.checked=C[key]}else{i.type=type;i.value=C[key]}}
+i.id="c-"+key;i.style.font="inherit";i.oninput=()=>{C[key]=type==="check"?i.checked:Array.isArray(type)?+i.value:i.value;if(out)out.textContent=i.value;if(key==="kind"){const X={barh:["Rain (mm)","Month"],scatter:["2024 rain (mm)","2025 rain (mm)"],hist:["Rain (mm)","Number of months"]},all=[["Month","Rain (mm)"],...Object.values(X)];if(all.some(x=>x[0]===C.xlabel&&x[1]===C.ylabel)){[C.xlabel,C.ylabel]=X[C.kind]||all[0];for(const k of ["xlabel","ylabel"])document.getElementById("c-"+k).value=C[k]}}update()}})});
+el("button","Reset the chart").onclick=()=>{C={...CDEF};ckeep();showStudio()};
+const save=el("button","⬇ Download the chart (PNG)");save.onclick=()=>{const s=pic.querySelector("svg");if(!s)return;const img=new Image();img.onload=()=>{const c=document.createElement("canvas");c.width=C.width*2;c.height=C.height*2;c.getContext("2d").drawImage(img,0,0,c.width,c.height);const a=document.createElement("a");a.href=c.toDataURL("image/png");a.download="chart.png";a.click()};
+const copy=s.cloneNode(true);copy.setAttribute("width",C.width);copy.setAttribute("height",C.height);copy.removeAttribute("style");img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(new XMLSerializer().serializeToString(copy))};
+el("h3","The Python for this chart");$("app").append(code);
+const run_=el("button","▶ Draw it with real matplotlib (needs internet)");run_.id="mpl";$("app").append(real);
+run_.onclick=()=>{if(!prun({code:code.textContent,files:"{}",track:3,step:0,packs:["pandas","matplotlib"]},d=>{if(!real.isConnected)return;real.textContent="";if(!d.ok)el("p","❌ "+d.msg,real);d.images.forEach(x=>{const im=el("img",null,real);im.src="data:image/png;base64,"+x;im.alt="Chart drawn by matplotlib";im.style.maxWidth="100%"})}))return;real.textContent="Working… the first run takes a while."};
+update()}
+let startTab="";try{startTab=localStorage.getItem("riverKeeperTab")}catch(e){}startTab==="studio"?showStudio():startTab==="proj"?showProject():startTab&&startTab.startsWith("code")?showCode(startTab==="code2"?1:0):show();
 
 </script></body></html>
