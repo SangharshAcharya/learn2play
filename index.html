@@ -1,4 +1,4 @@
-<!doctype html><html lang="en","ne"><head><meta charset="utf-8"><title>River Keeper: first steps</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>River Keeper: first steps</title>
 <meta name="claude:search" content="River Keeper is a first coding game for complete beginners. Tap plain-language instruction cards to build a program, run it to help a village, and see the matching Python.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -72,6 +72,13 @@ input[type=range]{accent-color:var(--leaf)}
 .flap{animation:flap .45s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes flap{to{transform:scaleY(.35)}}
 @media(prefers-reduced-motion:reduce){.wave,.boat,.arc,.bird,.flap,.var.changed{animation:none}.boat{opacity:1}.arc{stroke-dashoffset:0}.bird{display:none}}
 .move{transition:transform 1.1s cubic-bezier(.45,0,.2,1),opacity .6s}
+.pic{display:block;width:100%;border:1px solid var(--line);border-radius:10px;margin:8px 0}.pic text{font-family:system-ui,sans-serif;text-anchor:middle}
+.var i{display:block;height:5px;background:#2f9fc4;transition:width .6s}
+.grow{transform-box:fill-box;transform-origin:bottom;animation:grow .8s cubic-bezier(.2,.8,.2,1) both}@keyframes grow{from{transform:scaleY(0)}}
+.drop-in{animation:dropin .6s cubic-bezier(.2,.9,.3,1.2) both}@keyframes dropin{from{opacity:0;transform:translateY(-14px)}}
+.glow{animation:glow .7s ease-out 2}@keyframes glow{50%{stroke:#fff;stroke-width:7}}
+.flash{animation:flash .5s steps(2) 3}@keyframes flash{50%{opacity:.1}}
+@media(prefers-reduced-motion:reduce){.grow,.drop-in,.glow,.flash{animation:none}}
 </style></head><body><header><h1>River Keeper</h1><nav id="modes" aria-label="Mode"></nav></header><div class="shell"><aside id="side" aria-label="Lessons"></aside><main><div id="app"></div></main></div>
 <script>
 const card=(p,c,d,f,kind,v)=>({p,c,d,f,kind,v});
@@ -438,6 +445,13 @@ const M_=[[["Name the danger", "Return the band for a depth: from 0.6 ALERT, fro
 const LEARN={"decisions": ["if, elif and else choose a path. Python checks from the top and stops at the first True, so order your tests carefully. Always test the exact limit.", "depth = 2.0\nif depth >= 2.5:\n    print(\"extreme\")\nelif depth >= 2.0:\n    print(\"danger\")\nelse:\n    print(\"lower\")", "danger"], "loops": ["A for loop visits items in order. Keep what you need (a total, a count, the best so far) in a variable made before the loop. enumerate gives positions and zip pairs neighbours.", "data = [3, 9, 4]\nbest = 0\nfor position, value in enumerate(data):\n    if value > data[best]:\n        best = position\nprint(best)\nfor a, b in zip(data, data[1:]):\n    print(b - a)", "1\n6\n-5"], "lists": ["A list keeps items in order, counting from 0. A slice such as data[1:4] takes positions 1 to 3. append adds to the end.", "data = [5, 8, 2, 7]\nprint(data[0], data[-1])\nprint(data[1:3])\ndata.append(1)\nprint(sum(data), len(data))", "5 7\n[8, 2]\n23 5"], "strings": ["Text has methods: split cuts it into parts, strip removes outer spaces, lower and upper change case, join glues parts together.", "line = \" Rain,12 \"\nname, value = line.strip().split(\",\")\nprint(name.lower(), int(value) + 1)\nprint(\"-\".join([\"a\", \"b\"]))", "rain 13\na-b"], "dicts": ["A dictionary finds values by key. get supplies a default for a missing key, setdefault creates one, and items() gives key and value pairs.", "rain = {}\nfor name, mm in [(\"A\", 5), (\"B\", 2), (\"A\", 3)]:\n    rain[name] = rain.get(name, 0) + mm\nfor name, total in rain.items():\n    print(name, total)", "A 8\nB 2"], "files": ["Real data is messy. Split each row, convert inside try, and skip rows that fail. Decide how missing values are marked before calculating.", "for row in [\"1,5\", \"bad\", \"2,-999\"]:\n    try:\n        day, value = row.split(\",\")\n        value = float(value)\n    except ValueError:\n        continue\n    if value != -999:\n        print(day, value)", "1 5.0"], "functions": ["A function takes inputs and returns a result. Small functions, each doing one job, make long programs easier to test.", "def clean(values):\n    return [v for v in values if v != -999]\n\ndef mean(values):\n    real = clean(values)\n    return sum(real) / len(real)\n\nprint(mean([4, -999, 6]))", "5.0"], "sorting": ["sorted returns a new ordered list. key says what to order by. A tuple key breaks ties, and a minus sign reverses numbers.", "people = [(\"Dev\", 60), (\"Asha\", 80), (\"Bibek\", 80)]\nfor name, score in sorted(people, key=lambda p: (-p[1], p[0])):\n    print(name, score)", "Asha 80\nBibek 80\nDev 60"], "sets": ["A set holds each item once. & finds items in both, - finds items only in the first, and | joins them.", "a = {\"x\", \"y\", \"z\"}\nb = {\"y\", \"w\"}\nprint(sorted(a & b))\nprint(sorted(a - b))", "['y']\n['x', 'z']"], "comprehension": ["A list comprehension builds a list in one line: what to keep, which loop, and an optional test.", "numbers = [1, 2, 3, 4]\nprint([n * 10 for n in numbers])\nprint([n for n in numbers if n % 2 == 0])", "[10, 20, 30, 40]\n[2, 4]"], "while": ["while repeats until its test is False. Something inside must change, or it never ends. % and // are handy for breaking a number into parts.", "water = 10\ndays = 0\nwhile water >= 3:\n    water -= 3\n    days += 1\nprint(days, water)", "3 1"], "classes": ["A class bundles data with the actions on it. __init__ sets up a new object and self refers to that object.", "class Tank:\n    def __init__(self):\n        self.level = 0\n\n    def add(self, amount):\n        self.level += amount\n\nt = Tank()\nt.add(5)\nt.add(2)\nprint(t.level)", "7"], "stacks": ["A list can act as a stack (pop takes the newest) or a simple queue (pop(0) takes the oldest).", "line = [\"a\", \"b\", \"c\"]\nprint(line.pop())\nprint(line.pop(0))\nprint(line)", "c\na\n['b']"], "recursion": ["A recursive function calls itself on a smaller piece. It needs a case that stops.", "def countdown(n):\n    if n == 0:\n        print(\"Go\")\n        return\n    print(n)\n    countdown(n - 1)\n\ncountdown(3)", "3\n2\n1\nGo"]};
 const HARNESS=`
 import json
+def _safe(v):
+    try:
+        if isinstance(v,(list,tuple)):
+            v=list(v)[:40]
+        return json.loads(json.dumps(v,allow_nan=False,default=repr))
+    except Exception:
+        return repr(v)[:80]
 def _go(code,name,tests):
     ns={}
     exec(code,ns)
@@ -446,9 +460,9 @@ def _go(code,name,tests):
         try:
             got=ns[name](*json.loads(json.dumps(args)))
             ok=want=="__any__" or (got==want and isinstance(got,bool)==isinstance(want,bool))
-            out.append([ok,repr(got)])
+            out.append([ok,repr(got),_safe(got)])
         except Exception as e:
-            out.append([False,type(e).__name__+": "+str(e)])
+            out.append([False,type(e).__name__+": "+str(e),{"err":str(e)}])
     return json.dumps(out)
 def _trace(code,name,args):
     import sys
@@ -462,28 +476,33 @@ def _trace(code,name,args):
                 text=repr(v)
                 out[k]=text if len(text)<80 else text[:77]+"..."
         return out
+    def raw(f):
+        return {k:_safe(v) for k,v in list(f.f_locals.items())[:12] if not k.startswith(("__",".")) and not callable(v)}
     def watch(f,event,arg):
         if f.f_code.co_filename!="<you>":
             return None
         if event in ("line","return"):
             if len(steps)>=300:
                 raise RuntimeError("Stopped after 300 steps. Is there a loop that never ends?")
-            step={"line":f.f_lineno,"vars":show(f)}
+            step={"line":f.f_lineno,"vars":show(f),"raw":raw(f)}
             if event=="return":
                 step["ret"]=repr(arg)
             steps.append(step)
         return watch
     result=None
+    value=None
     error=None
     try:
         fn=ns[name]
         sys.settrace(watch)
-        result=repr(fn(*json.loads(args)))
+        got=fn(*json.loads(args))
+        result=repr(got)
+        value=_safe(got)
     except Exception as e:
         error=type(e).__name__+": "+str(e)
     finally:
         sys.settrace(None)
-    return json.dumps({"steps":steps,"result":result,"error":error})
+    return json.dumps({"steps":steps,"result":result,"value":value,"error":error})
 `;
 const SRC=`importScripts("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
 let py,log="";
@@ -514,20 +533,20 @@ ed.onkeydown=e=>{let add=null;if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.prev
 if(e.key==="Tab"&&!e.shiftKey)add="    ";if(e.key==="Enter"){const line=ed.value.slice(0,ed.selectionStart).split("\n").pop();add="\n"+line.match(/^ */)[0]+(line.trim().endsWith(":")?"    ":"")}
 if(e.key==="Escape")ed.blur();if(add!==null){e.preventDefault();ed.setRangeText(add,ed.selectionStart,ed.selectionEnd,"end");ed.oninput()}};
 const go=el("button","Run the tests");go.id="run";const out=el("pre");out.className="ed";out.id="out";out.setAttribute("aria-live","polite");out.textContent="Results appear here. Ctrl+Enter also runs.";
-const river=mission(ed,go,out,title,name,tests);
+const river=mission(ed,go,out,title,name,tests);const tp=document.createElement("div");out.after(tp);go.addEventListener("click",()=>tp.textContent="");
 const busy=()=>out.textContent=pyReady?"Running…":"Loading Python (the first time takes a while)…";
 go.onclick=()=>{if(!python({code:ed.value,name,tests:JSON.stringify(tests)},d=>{if(!out.isConnected)return;
 const res=d.res||[],n=res.filter(r=>r[0]).length,win=res.length&&n===tests.length;
 let t=d.err||res.map((r,i)=>`${r[0]?"pass":"FAIL"}  Test ${i+1}${i?" (hidden input)":""}${r[0]?"":": you returned "+r[1]}`).join("\n")+`\n\n${n} of ${tests.length} passed`;
-if(res.length)river(res);
+if(res.length){river(res);let i=res.findIndex(r=>!r[0]);if(i<0)i=0;visual(tp,res[i][2],"Test "+(i+1)+": "+name+"("+short(tests[i][0].map(py_).join(", "),28)+") gave")}else if(d.err)visual(tp,{err:d.err});
 if(win){t+=". Mission complete!";saved.done[title]=1;keep();map.done(m)}
 out.textContent=t+(d.log?"\n\nYour print output:\n"+d.log:"")}))return;busy()};
 el("h3","Experiment with your own input");el("p","Change the values, then call your function. Write them as in JSON: null for None, true or false.");
 const inp=el("textarea");inp.className="ed";inp.id="try";inp.style.height="5rem";inp.style.whiteSpace="pre-wrap";inp.spellcheck=false;inp.setAttribute("aria-label","Arguments for your function");inp.value=JSON.stringify(tests[0][0]).slice(1,-1);
 const call=el("button",`Call ${name}()`);call.id="call";const chart=el("div"),res=el("pre");res.className="ed";res.id="res";res.textContent="The answer appears here.";
 const draw=()=>{try{const a=JSON.parse("["+inp.value+"]");bars(chart,a[0]);return a}catch(e){chart.textContent="";return null}};inp.oninput=draw;draw();
-call.onclick=()=>{const a=draw();if(!a){res.textContent="I could not read those values. Separate arguments with commas and use double quotes.";return}
-if(python({code:ed.value,name,tests:JSON.stringify([[a,"__any__"]])},d=>{if(res.isConnected)res.textContent=(d.err||"Your function returned: "+d.res[0][1])+(d.log?"\n\nYour print output:\n"+d.log:"")}))res.textContent=pyReady?"Running…":"Loading Python…"};
+const cp=document.createElement("div");res.before(cp);call.onclick=()=>{cp.textContent="";const a=draw();if(!a){res.textContent="I could not read those values. Separate arguments with commas and use double quotes.";return}
+if(python({code:ed.value,name,tests:JSON.stringify([[a,"__any__"]])},d=>{if(res.isConnected&&d.err)visual(cp,{err:d.err});else if(res.isConnected)visual(cp,d.res[0][2],"Your function returned");if(res.isConnected)res.textContent=(d.err||"Your function returned: "+d.res[0][1])+(d.log?"\n\nYour print output:\n"+d.log:"")}))res.textContent=pyReady?"Running…":"Loading Python…"};
 const toggle=(label,text,code)=>{const b=el("button",label),box=el("pre");b.className="quiet";box.className="ed";box.textContent=text;box.hidden=true;b.onclick=()=>{box.hidden=!box.hidden;b.textContent=box.hidden?label:"Hide"}};
 toggle("Need a hint?",hint);toggle("Show a worked solution (try first)",sol);
 const r=el("button","Reset my code");r.className="quiet";r.onclick=()=>{if(confirm("Replace your code with the starting code?")){delete saved.code[title];keep();showCode()}};
@@ -762,6 +781,7 @@ const go=el("button","Run");go.id="run";const box=el("div");box.id="result";box.
 go.onclick=()=>{const here=pstep,k=track,hk=key(pstep),files={};for(const n in T.files)files[n]=mine[n]?mine[n].text:T.files[n];
 if(!prun({code:ed.value,files:JSON.stringify(files),track:k,step:here,packs:T.packs},d=>{if(!box.isConnected)return;box.textContent="";
 el("p",d.ok?"Step complete.":"Not yet: "+d.msg,box).style.whiteSpace="pre-wrap";if(d.out){const o=el("pre",d.out,box);o.className="ed";o.style.cssText="white-space:pre;overflow:auto"}
+if(!d.ok&&!d.images.length&&!d.out)visual(el("div",null,box),{err:d.msg});else if(!d.images.length){if(d.out&&d.out.trim())outputPicture(box,d.out);else visual(el("div",null,box),"It ran, but printed nothing")}
 d.images.forEach(x=>{const im=el("img",null,box);im.src="data:image/png;base64,"+x;im.alt="Your chart or map";im.style.cssText="width:100%;border-radius:10px"});
 if(d.images[0]){const a=el("a","Download the picture",box);a.href="data:image/png;base64,"+d.images[0];a.download="picture.png";a.style.color="var(--ink)"}
 for(const n in d.saved)download("Download "+n,n,d.saved[n],box);
@@ -864,7 +884,7 @@ update();arrange(d0,null);const w=$("app").querySelector(".work");if(w){const L_
 // ---- see the logic: live code, step playback, variables
 const fmt=v=>v===true?"True":v===false?"False":typeof v==="string"?'"'+v+'"':Array.isArray(v)?"["+v.map(fmt).join(", ")+"]":String(v);
 function listing(box,lines){box.textContent="";const o=el("ol",null,box);o.className="code";lines.forEach(t=>el("li",null,o).append(Object.assign(document.createElement("code"),{textContent:t||" "})));return o}
-function table(box,vars,was){box.textContent="";const ks=Object.keys(vars);if(!ks.length){el("p","No variables yet.",box).className="dim";return}ks.forEach(k=>{const r=el("div",null,box);r.className="var"+(was&&JSON.stringify(was[k])!==JSON.stringify(vars[k])?" changed":"");el("b",k,r);el("span",typeof vars[k]==="string"&&vars.__repr?vars[k]:fmt(vars[k]),r)})}
+function table(box,vars,was){box.textContent="";const ks=Object.keys(vars);if(!ks.length){el("p","No variables yet.",box).className="dim";return}ks.forEach(k=>{const r=el("div",null,box);r.className="var"+(was&&JSON.stringify(was[k])!==JSON.stringify(vars[k])?" changed":"");el("b",k,r);el("span",typeof vars[k]==="string"&&vars.__repr?vars[k]:fmt(vars[k]),r);const q=Number(vars[k]);if(vars[k]!==""&&typeof vars[k]!=="boolean"&&isFinite(q)){const m=el("i",null,r);m.style.width=Math.min(100,Math.abs(q)/(Math.abs(q)<=10?10:Math.abs(q)<=100?100:10**Math.ceil(Math.log10(Math.abs(q))))*100)+"%"}})}
 function player(host,count,render){const bar=el("div",null,host);bar.className="player";let at=-1,timer=0;
 const btn=(t,f)=>{const b=el("button",t,bar);b.onclick=f;return b};
 const stop=()=>{clearInterval(timer);timer=0;play.textContent="Play"};
@@ -882,8 +902,8 @@ const tb=el("table",null,plan);tb.className="plan";const hr=el("tr",null,tb);["R
 l.days.forEach((d,i)=>{const r=el("tr",null,tb);el("td",i+1,r);el("td",Object.entries(d).map(([k,v])=>k+" = "+fmt(v)).join(", ")||"nothing",r);const td=el("td",null,r),b=el("button","reveal",td);b.className="quiet";b.onclick=()=>td.textContent=l.want(d)||"nothing"});
 const lab=el("h3","Your code");const src=el("div");const now=el("p","Press Run to watch the computer work through it, one line at a time.");now.className="leftcol now";now.setAttribute("aria-live","polite");
 const ctl=el("div");ctl.className="leftcol";const vars=el("div");vars.className="leftcol vars";
-let steps=[],ol=null,results=[];
-$("view").before(plan);$("view").after(now,ctl,vars);
+let steps=[],ol=null,results=[];const opic=el("div");opic.className="leftcol";
+$("view").before(plan);$("view").after(now,ctl,vars,opic);
 const code=()=>{const p=getProg();ol=listing(src,p.length?p.map(c=>"    ".repeat(c.d)+c.c):["# tap a card to write your first line"])};
 const scene=k=>{const s=steps[k],d=l.days[s.day];reset(d);if(!V.home)mark(l.limit);const list=V.home?null:d.readings||d.data;if(list)chips(list,-1);
 for(let j=s.first;j<=k;j++){const e=steps[j];if(e.x!==undefined){if(list)chips(list,e.at);if(d.readings&&!V.home){setWater(e.x);setRain(e.x>=4)}}(e.o||[]).forEach(perform)}};
@@ -892,11 +912,13 @@ const render=k=>{const s=steps[k],prev=k>s.first?steps[k-1]:null;scene(k);
 for(let j=s.first;j<=k;j++){const e=steps[j],li=ol.children[e.i];if(!li)continue;li.classList.add("ran");if(e.yes!==undefined)li.dataset.flag=e.yes?"True":"False"}
 now.textContent=(l.days.length>1?"Run "+(s.day+1)+". ":"")+(s.i<0?s.t:"Line "+(s.i+1)+": "+s.t);table(vars,s.vars,prev&&prev.vars);vars.hidden=!Object.keys(s.vars).length;
 const v=$("view");v.querySelector(".party")?.remove();
-if(k===steps.length-1){const ok=results.every(x=>x.good);sc.textContent=results.map((x,i)=>`Run ${i+1}: ${x.out||"nothing happened"}  (${x.good?"matches":"does not match"})`).join("\n")+"\n"+(ok?"Solved. "+l.learn+(l.note?"\nIn pandas, where s is a column: "+l.note:""):"Not yet. Step back through and find the first line that did something you did not expect.");
+opic.hidden=s.i!==-1;
+if(s.i===-1){const r=results[s.day];if(r.err)visual(opic,{err:r.err});else outputPicture(opic,r.out||"")}
+if(k===steps.length-1){const ok=results.every(x=>x.good);if(!steps.slice(s.first,k+1).some(e=>(e.o||[]).length)){if(V.home)board("Nothing was printed");else bubble("Nothing came out")}sc.textContent=results.map((x,i)=>`Run ${i+1}: ${x.out||"nothing happened"}  (${x.good?"matches":"does not match"})`).join("\n")+"\n"+(ok?"Solved. "+l.learn+(l.note?"\nIn pandas, where s is a column: "+l.note:""):"Not yet. Step back through and find the first line that did something you did not expect.");
 if(ok){celebrate(v);done[l.n]=1;try{localStorage.setItem("riverKeeperDone",JSON.stringify(done))}catch(e){}here.done(ids.indexOf(n))}}else sc.textContent=""};
 const pl=player(ctl,()=>steps.length,render);ctl.hidden=vars.hidden=true;
 go.onclick=()=>{playId++;const prog=getProg();if(!prog.length){now.textContent="Your program is empty. Add a card first.";return}code();steps=[];results=[];
-l.days.forEach((d,day)=>{const r=run(prog,{...d}),first=steps.length;results.push({out:r.err||r.out,good:!r.err&&r.out===l.want(d)});
+l.days.forEach((d,day)=>{const r=run(prog,{...d}),first=steps.length;results.push({out:r.out,err:r.err,good:!r.err&&r.out===l.want(d)});
 r.steps.forEach(s=>steps.push({...s,day,first}));steps.push({i:-1,t:r.err||"End of the program.",vars:r.steps.length?r.steps.at(-1).vars:{...d},day,first})});
 ctl.hidden=false;pl.start();$("view").scrollIntoView({block:"nearest",behavior:"smooth"})};
 $("app").addEventListener("click",e=>{if(e.target.closest("#cards,#prog")){pl.stop();steps=[];ctl.hidden=vars.hidden=true;sc.textContent="";now.textContent="Press Run to watch your program.";$("view")?.querySelector(".party")?.remove();code()}},{signal:freshSignal()});
@@ -915,13 +937,32 @@ if(res.every(r=>r[0]))setTimeout(()=>celebrate(v),res.length*180+400)};
 const watch=document.createElement("button");watch.textContent="Watch it run";watch.id="watch";go.after(watch);
 const box=document.createElement("div");box.className="tracer";box.hidden=true;watch.after(box);
 watch.onclick=()=>{let args;try{args=JSON.parse("["+$("try").value+"]")}catch(e){box.hidden=false;box.textContent="Fix the values under Experiment with your own input first.";return}
-const sent=ed.value;if(!python({trace:1,code:sent,name,tests:JSON.stringify(args)},d=>{if(!box.isConnected)return;box.textContent="";if(d.err){el("pre",d.err,box).className="ed";return}
-const{steps,result,error}=d.res;el("p",`Tracing ${name}(${args.map(py_).join(", ")})`,box).className="dim";const src=el("div",null,box),now=el("p","",box);now.className="now";const ctl=el("div",null,box),vars=el("div",null,box);vars.className="vars";const ol=listing(src,sent.replace(/\n+$/,"").split("\n"));
+const sent=ed.value;if(!python({trace:1,code:sent,name,tests:JSON.stringify(args)},d=>{if(!box.isConnected)return;box.textContent="";if(d.err){visual(el("div",null,box),{err:d.err});el("pre",d.err,box).className="ed";return}
+const{steps,result,value,error}=d.res;el("p",`Tracing ${name}(${args.map(py_).join(", ")})`,box).className="dim";const src=el("div",null,box),now=el("p","",box),pic=el("div",null,box);now.className="now";const ctl=el("div",null,box),vars=el("div",null,box);vars.className="vars";const ol=listing(src,sent.replace(/\n+$/,"").split("\n"));
 const all=[...steps,{line:0,vars:steps.length?steps.at(-1).vars:{},end:1}];
-const pl=player(ctl,()=>all.length,k=>{const s=all[k],prev=all[k-1];[...ol.children].forEach((li,i)=>li.className=i===s.line-1?"at":"");for(let j=0;j<=k;j++)ol.children[all[j].line-1]?.classList.add("ran");
+const pl=player(ctl,()=>all.length,k=>{const s=all[k],prev=all[k-1];const raw=s.raw||(prev&&prev.raw)||{},before=(prev&&prev.raw)||{},ch=Object.keys(raw).filter(x=>JSON.stringify(raw[x])!==JSON.stringify(before[x])).at(-1)||Object.keys(raw).at(-1);if(s.end)visual(pic,error?{err:error+" line "+(prev?prev.line:1)}:value,"Returned");else if(ch!==undefined)visual(pic,raw[ch],"Variable "+ch);else visual(pic,"starting","Input received");[...ol.children].forEach((li,i)=>li.className=i===s.line-1?"at":"");for(let j=0;j<=k;j++)ol.children[all[j].line-1]?.classList.add("ran");
 const cur=ol.children[s.line-1];if(cur)src.scrollTop=cur.offsetTop-src.clientHeight/2;now.textContent=s.end?(error?"Stopped: "+error:"Returned "+result):s.ret!==undefined?`Line ${s.line} returns ${s.ret}`:`About to run line ${s.line}`;table(vars,{...s.vars,__repr:1},prev&&{...prev.vars,__repr:1});vars.querySelectorAll(".var").forEach(r=>{if(r.firstChild.textContent==="__repr")r.remove()})});pl.go(0)})){box.hidden=false;box.textContent="Python is busy. Try again in a moment.";return}
 box.hidden=false;box.textContent=pyReady?"Tracing…":"Loading Python (the first time takes a while)…"};
 return show_}
+// ---- every result gets a picture
+const short=(x,k=18)=>{const s=x===null?"None":x===true?"True":x===false?"False":typeof x==="object"?JSON.stringify(x):String(x);return s.length>k?s.slice(0,k-1)+"…":s};
+function visual(box,v,label){box.textContent="";const s=svg("svg",{viewBox:"0 0 360 150",class:"pic",role:"img","aria-label":(label?label+": ":"")+(v&&v.err?"error":short(v,120))},box);
+const R=(x,y,w,h,fill,more)=>svg("rect",{x,y,width:w,height:h,fill,...more},s),T=(x,y,t,size=12,fill="#20321f",p=s)=>{const e=txt(p,x,y,t,size);e.style.fill=fill;return e},P=(d,fill,more)=>svg("path",{d,fill,...more},s);
+R(0,0,360,150,v&&v.err?"#8c9aa6":"#d5edf0");P("M0 122 Q90 108 180 122 T360 118 V150 H0Z","#8fb573");if(label)T(180,16,label,12);
+if(v&&v.err){P("M40 50 q-22 0 -18 -17 q4 -13 20 -9 q10 -18 32 -7 q22 -4 20 17 q4 17 -18 16z","#5b6b78");P("M62 52 l-12 24 h11 l-8 24 l26 -32 h-12 l9 -16z","#f0c24f",{class:"flash",stroke:"#20321f"});P("M96 112 h72 l10 14 M264 112 h-56 l-12 22 M96 112 v26 M264 112 v26","none",{stroke:"#5c3d2e","stroke-width":7});const m=String(v.err).match(/line (\d+)/g);T(236,56,"The program stopped",14);T(236,76,m?"Look at "+m.at(-1):"Read the message below",13);return}
+if(v===null||v===undefined){P("M150 48 h60 v10 h-6 v62 q0 8 -8 8 h-32 q-8 0 -8 -8 v-62 h-6z","#fff",{stroke:"#20321f","stroke-width":2,opacity:.8});T(180,143,"Nothing came back (None)");return}
+if(typeof v==="boolean"){R(150,30,60,96,"#20321f",{rx:12});[[58,"#3f9b52",v],[100,"#d23b2a",!v]].forEach(([y,c,on])=>svg("circle",{cx:180,cy:y,r:17,fill:c,opacity:on?1:.18,class:on?"glow":""},s));T(250,82,v?"True":"False",22);return}
+if(typeof v==="number"){const big=Math.abs(v)||1,top=10**Math.ceil(Math.log10(big*1.05)),m=big<=top/5?top/5:big<=top/2?top/2:top,h=Math.abs(v)/m*94;R(90,28,70,98,"#fff",{stroke:"#20321f","stroke-width":2});R(92,126-h,66,h,v<0?"#d9584a":"#2f9fc4",{class:"grow"});[0,.5,1].forEach(f=>{P(`M80 ${126-f*94}h10`,"none",{stroke:"#20321f"});T(62,130-f*94,+(m*f).toFixed(3),10)});T(252,84,short(v,12),30);if(v<0)T(252,106,"below zero",11);return}
+if(typeof v==="string"){P("M178 90 v40","none",{stroke:"#5c3d2e","stroke-width":8});R(40,32,280,62,"#fffaf0",{rx:8,stroke:"#5c3d2e","stroke-width":4,class:"drop-in"});const t=short(v,34);T(180,70,v?t:"(empty text)",t.length>22?15:22);return}
+let keys,vals;if(Array.isArray(v)){keys=v.map((_,i)=>i);vals=v}else{keys=Object.keys(v);vals=Object.values(v)}
+if(!vals.length){T(180,80,"Empty: nothing inside",15);return}
+if(vals.every(x=>x===null||typeof x==="number")){const a=vals.filter(x=>x!==null&&x!==-999),lo=Math.min(0,...a),hi=Math.max(0,...a),span=hi-lo||1,n=Math.min(vals.length,30),w=330/n,zero=126-(0-lo)/span*90;
+vals.slice(0,30).forEach((x,i)=>{const X=15+i*w;if(x===null||x===-999){T(X+w/2,zero-4,"gap",9)}else{const h=Math.abs(x)/span*90;R(X+2,x<0?zero:zero-h,Math.max(2,w-4),h,x<0?"#d9584a":"#2f9fc4",{class:x<0?"":"grow",style:`animation-delay:${i*.06}s`});if(n<=12)T(X+w/2,x<0?zero+h+10:zero-h-4,short(x,6),10)}if(n<=12)T(X+w/2,142,short(keys[i],w/6|0||3),10)});
+if(vals.length>30)T(320,30,"first 30 shown",9);return}
+vals.slice(0,12).forEach((x,i)=>{const X=12+(i%4)*86,Y=26+Math.floor(i/4)*40,g=svg("g",{class:"drop-in",style:`animation-delay:${i*.08}s`},s);svg("rect",{x:X,y:Y,width:80,height:34,rx:6,fill:"#fffaf0",stroke:"#20321f"},g);T(X+40,Y+13,short(keys[i],12),9,"#5a6b55",g);T(X+40,Y+28,short(x,11),12,"#20321f",g)});if(vals.length>12)T(330,145,"+"+(vals.length-12)+" more",10)}
+function outputPicture(box,out){const lines=out.trim().split("\n").filter(x=>x.trim()),pairs={};let n=0;lines.forEach(l=>{const m=l.trim().match(/^(.*?\S)[\s:=]+(-?\d+(?:\.\d+)?)$/);if(m){pairs[m[1]]=+m[2];n++}});
+const d=document.createElement("div");box.append(d);const one=lines.length===1&&!isNaN(+lines[0]);
+if(one)visual(d,+lines[0],"Printed");else if(n>1&&n===lines.length&&Object.keys(pairs).length===n)visual(d,pairs,"Printed values");else visual(d,lines.slice(0,12),"Printed, line by line")}
 let startTab="";try{startTab=localStorage.getItem("riverKeeperTab")}catch(e){}startTab==="studio"?showStudio():startTab==="proj"?showProject():startTab&&startTab.startsWith("code")?showCode(startTab==="code2"?1:0):show();
 
 </script></body></html>
